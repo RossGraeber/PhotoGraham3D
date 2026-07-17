@@ -2,6 +2,14 @@
 
 Revision letters track repository state. Each merged PR advances one letter.
 
+## Rev K — 2026-07-17 — Solid / point-cloud view toggle (PR #10)
+- GUI radio toggle switches both linked panes between dense solid surface and
+  sparse point-cloud rendering (deterministic 5% splat subset) — point view
+  exposes scan coverage gaps and noise before committing a model to 3D
+  printing or CNC milling.
+- `SplatModel.render(style="solid"|"points")`; invalid styles rejected.
+- 4 new tests. Suite 47 tests.
+
 ## Rev J — 2026-07-17 — Linked interactive 3D views in GUI (PR #9)
 - GUI panes are now live 3D views: drag either pane to orbit BOTH meshes in
   sync, mouse wheel zooms both. Rendered on demand from `SplatModel` —

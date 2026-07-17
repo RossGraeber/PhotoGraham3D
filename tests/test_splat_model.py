@@ -35,6 +35,29 @@ def test_zoom_changes_image():
     assert (near > 40).sum() > (far > 40).sum()  # zoomed-in covers more pixels
 
 
+def test_points_style_differs_from_solid():
+    m = _model(samples=200_000)
+    solid = m.render(azimuth=0.3, elev_deg=20, size=96, style="solid")
+    points = m.render(azimuth=0.3, elev_deg=20, size=96, style="points")
+    assert not np.array_equal(solid, points)
+    # point cloud is sparse: fewer foreground pixels than the closed surface
+    assert (points > 30).sum() < (solid > 30).sum()
+
+
+def test_points_style_deterministic():
+    m = _model(samples=200_000)
+    a = m.render(azimuth=0.3, size=96, style="points")
+    b = m.render(azimuth=0.3, size=96, style="points")
+    assert np.array_equal(a, b)
+
+
+def test_invalid_style_rejected():
+    import pytest
+
+    with pytest.raises(ValueError):
+        _model(samples=10_000).render(style="wireframe")
+
+
 def test_turntable_wrapper_still_works():
     from photograham.render import render_turntable_frames
 

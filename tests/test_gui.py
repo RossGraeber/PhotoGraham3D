@@ -36,6 +36,19 @@ class TestApp:
         finally:
             app.destroy()
 
+    def test_view_mode_toggle_rerenders(self, tmp_path):
+        app = self._app_with_models(tmp_path)
+        try:
+            solid_id = str(app._photo_before)
+            app.view_mode.set("points")
+            app.refresh_views()
+            assert str(app._photo_before) != solid_id
+            app.view_mode.set("solid")
+            app.refresh_views()
+            assert app._photo_before is not None
+        finally:
+            app.destroy()
+
     def test_drag_rerenders_linked_views(self, tmp_path):
         app = self._app_with_models(tmp_path)
         try:

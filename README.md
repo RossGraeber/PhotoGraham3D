@@ -41,7 +41,10 @@ photograham gui
 Pick a Polycam sample folder, hit Run, watch progress, then inspect the
 result in linked interactive 3D views: drag either pane to orbit both meshes
 in sync, mouse wheel to zoom. Views render on demand (no pre-baked movie), so
-you can hold any angle while comparing. Built on stdlib tkinter — no extra
+you can hold any angle while comparing. A Solid / Point cloud toggle switches
+both panes between the closed surface and a sparse point rendering — the
+point view makes scan coverage gaps and noise obvious before you commit a
+model to 3D printing or CNC milling. Built on stdlib tkinter — no extra
 GUI dependencies. Turntable MP4s remain available via `run`/`compare`.
 
 Comparison videos render geometry only (no textures) so surface differences are
