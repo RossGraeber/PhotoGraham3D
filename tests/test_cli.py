@@ -22,7 +22,7 @@ def test_subcommands_registered():
         a for a in parser._actions if a.__class__.__name__ == "_SubParsersAction"
     ]
     names = set(subactions[0].choices)
-    assert {"ingest", "compare"} <= names
+    assert {"ingest", "compare", "run", "gui", "refine"} <= names
 
 
 def test_ingest_requires_zip():

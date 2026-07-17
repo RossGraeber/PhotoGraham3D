@@ -35,6 +35,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("gui", help="windows app: pick sample folder, run, interactive comparison")
 
+    p_refine = sub.add_parser(
+        "refine", help="COLMAP + OpenMVS photometric refinement of an ingested capture"
+    )
+    p_refine.add_argument("workdir", help="work directory produced by ingest (has images/)")
+    p_refine.add_argument("--max-image-size", type=int, default=1600)
+    p_refine.add_argument(
+        "--align-to", default="", help="mesh to register the refined result onto (e.g. Polycam STL)"
+    )
+
     p_compare = sub.add_parser(
         "compare", help="side-by-side untextured turntable video of two meshes"
     )
@@ -79,6 +88,23 @@ def main(argv: list[str] | None = None) -> int:
             size=args.size,
             up=args.up,
         )
+        return 0
+
+    if args.command == "refine":
+        from pathlib import Path
+
+        from photograham.refine import align_mesh, refine
+        from photograham.tui import stage_progress
+
+        with stage_progress() as on_progress:
+            mesh = refine(
+                args.workdir, max_image_size=args.max_image_size, progress=on_progress
+            )
+        print(f"refined mesh: {mesh}")
+        if args.align_to:
+            out = Path(args.workdir) / "refined_aligned.ply"
+            align_mesh(mesh, args.align_to, out)
+            print(f"aligned onto {args.align_to}: {out}")
         return 0
 
     if args.command == "gui":

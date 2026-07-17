@@ -25,6 +25,18 @@ Venv binary: `.venv/Scripts/photograham` (repo root). System `ffmpeg` required f
 
 Auto-detects raw zip (contains `keyframes/`) and mesh zip (contains `.obj`), ingests, extracts, compares STL vs OBJ → `work/<name>/compare.mp4`.
 
+## Refinement
+
+```
+.venv/Scripts/photograham refine <workdir> [--align-to <polycam.stl>]
+```
+
+COLMAP → OpenMVS → photometric refine → ICP align. Needs `tools/bin/colmap.exe` +
+`tools/openmvs/` (non-CUDA build — CUDA 2.4.0 binaries fail on this RTX 3060).
+**Do NOT blur-cull before refine** (`--top 0`): culling starves image overlap
+(observed 78/101 vs 18/60 registered). Logs: `<workdir>/refine.log`. Output:
+`<workdir>/refined_aligned.ply`. NYPL timing on this box: ~8 min total.
+
 ## Facts that save time
 
 - Polycam meshes are **Y-up** → pass `--up y` to compare, else object lies sideways.
