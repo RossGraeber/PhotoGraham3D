@@ -38,9 +38,11 @@ encode).
 photograham gui
 ```
 
-Pick a Polycam sample folder, hit Run, watch progress, then scrub or play the
-synchronized before/after turntable directly in the window. Built on stdlib
-tkinter — no extra GUI dependencies.
+Pick a Polycam sample folder, hit Run, watch progress, then inspect the
+result in linked interactive 3D views: drag either pane to orbit both meshes
+in sync, mouse wheel to zoom. Views render on demand (no pre-baked movie), so
+you can hold any angle while comparing. Built on stdlib tkinter — no extra
+GUI dependencies. Turntable MP4s remain available via `run`/`compare`.
 
 Comparison videos render geometry only (no textures) so surface differences are
 visible. Run tests with `pytest`, lint with `ruff check .`.

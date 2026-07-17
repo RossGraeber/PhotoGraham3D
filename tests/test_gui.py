@@ -1,40 +1,7 @@
-"""GUI tests: ViewerState is pure logic; App tests need a display (skip if none)."""
+"""GUI tests: LinkedOrbitState covered in test_orbit.py; App tests need a display."""
 
-import numpy as np
 import pytest
-
-from photograham.gui import ViewerState
-
-
-def _frames(n, size=32, value=100):
-    return [np.full((size, size, 3), value + i, dtype=np.uint8) for i in range(n)]
-
-
-class TestViewerState:
-    def test_empty_state(self):
-        s = ViewerState()
-        assert s.frame_count == 0
-        assert s.combined(0) is None
-
-    def test_combined_is_side_by_side(self):
-        s = ViewerState()
-        s.set_frames(_frames(4), _frames(4, value=200))
-        img = s.combined(0)
-        assert img.shape[0] == 32
-        assert img.shape[1] > 64  # both panes + divider
-
-    def test_seek_clamps_and_wraps_step(self):
-        s = ViewerState()
-        s.set_frames(_frames(4), _frames(4))
-        assert s.seek(99) == 3  # clamp high
-        assert s.seek(-5) == 0  # clamp low
-        s.seek(3)
-        assert s.step() == 0  # wraps around
-
-    def test_mismatched_lengths_rejected(self):
-        s = ViewerState()
-        with pytest.raises(ValueError):
-            s.set_frames(_frames(3), _frames(4))
+import trimesh
 
 
 def _tk_available():
@@ -50,33 +17,49 @@ def _tk_available():
 
 @pytest.mark.skipif(not _tk_available(), reason="no display / Tk unavailable")
 class TestApp:
-    def test_app_builds_and_loads_frames(self):
+    def _app_with_models(self, tmp_path):
         from photograham.gui import App
 
+        stl = tmp_path / "b.stl"
+        obj = tmp_path / "a.obj"
+        trimesh.creation.box(extents=(1, 1, 2)).export(stl)
+        trimesh.creation.icosphere(subdivisions=2).export(obj)
         app = App()
+        app.load_models(str(stl), str(obj), samples=50_000)
+        return app
+
+    def test_load_models_renders_both_panes(self, tmp_path):
+        app = self._app_with_models(tmp_path)
         try:
-            app.state.set_frames(_frames(6), _frames(6))
-            app.show_frame(2)
-            assert app.slider.get() == 2
-            assert app._photo is not None  # image rendered to the label
+            assert app._photo_before is not None
+            assert app._photo_after is not None
         finally:
             app.destroy()
 
-    def test_e2e_run_populates_viewer(self, sample_dir, tmp_path):
-        from photograham.gui import App
-        from photograham.video import ffmpeg_available
+    def test_drag_rerenders_linked_views(self, tmp_path):
+        app = self._app_with_models(tmp_path)
+        try:
+            before_id = str(app._photo_before)
+            app.orbit.drag(dx=60, dy=10)
+            app.refresh_views()
+            assert str(app._photo_before) != before_id  # both re-rendered
+            assert app._photo_after is not None
+        finally:
+            app.destroy()
 
-        if not ffmpeg_available():
-            pytest.skip("ffmpeg not on PATH")
+    def test_e2e_run_populates_interactive_views(self, sample_dir, tmp_path):
+        from photograham.gui import App
+
         app = App()
         try:
             app.sample_dir.set(str(sample_dir))
             app.workdir = str(tmp_path / "work")
-            app.opts.update({"top": 3, "frames": 4, "size": 64, "up": "z"})
-            app.run_pipeline_blocking()  # synchronous path used by tests
-            assert app.state.frame_count == 4
-            assert (tmp_path / "work" / "compare.mp4").exists()
-            app.show_frame(1)
-            assert app._photo is not None
+            app.opts.update({"top": 3, "up": "z"})
+            app.view_samples = 50_000
+            app.run_pipeline_blocking()
+            assert app._photo_before is not None
+            assert app._photo_after is not None
+            # movie stopgap removed: pipeline in GUI mode writes no video
+            assert not (tmp_path / "work" / "compare.mp4").exists()
         finally:
             app.destroy()
