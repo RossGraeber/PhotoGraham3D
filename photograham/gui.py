@@ -16,7 +16,23 @@ from tkinter import filedialog, ttk
 
 from PIL import Image, ImageTk
 
-_STAGES = ["ingest", "extract"]
+_STAGES = [
+    "ingest", "extract",
+    "colmap_features", "colmap_match", "colmap_map", "colmap_undistort",
+    "mvs_interface", "mvs_densify", "mvs_mesh", "mvs_refine", "align",
+]
+
+# indirection so tests can stub the heavy external pipeline
+def _refine_impl(workdir, progress=None, **kw):
+    from photograham.refine import refine
+
+    return refine(workdir, progress=progress, **kw)
+
+
+def _align_impl(src, dst, out, **kw):
+    from photograham.refine import align_mesh
+
+    return align_mesh(src, dst, out, **kw)
 _PANE_SIZE = 420
 _VIEW_SAMPLES = 1_500_000  # splats per mesh: dense enough at pane size, fast to rotate
 _DRAG_AZIMUTH_RATE = 0.01  # radians per pixel
@@ -50,6 +66,7 @@ class App(tk.Tk):
         self.opts = {"top": 60, "up": "y"}
         self.view_samples = _VIEW_SAMPLES
         self.view_mode = tk.StringVar(value="solid")
+        self.do_refine = tk.BooleanVar(value=self._refine_available())
         self._model_before = None
         self._model_after = None
         self._photo_before = None
@@ -64,6 +81,12 @@ class App(tk.Tk):
         ttk.Label(top, textvariable=self.sample_dir).pack(side="left", padx=8)
         self.run_btn = ttk.Button(top, text="Run", command=self._run_async, state="disabled")
         self.run_btn.pack(side="right")
+        self.refine_chk = ttk.Checkbutton(
+            top, text="Refine (COLMAP+OpenMVS)", variable=self.do_refine
+        )
+        if not self._refine_available():
+            self.refine_chk.config(state="disabled")
+        self.refine_chk.pack(side="right", padx=8)
 
         prog = ttk.Frame(self, padding=(8, 0))
         prog.pack(fill="x")
@@ -107,18 +130,45 @@ class App(tk.Tk):
             self.workdir = str(Path("work") / Path(d).name.lower())
             self.run_btn.config(state="normal")
 
+    @staticmethod
+    def _refine_available() -> bool:
+        try:
+            from photograham.refine import find_tools
+
+            find_tools()
+            return True
+        except FileNotFoundError:
+            return False
+
     def run_pipeline_blocking(self, progress=None):
-        """Ingest + extract, then build interactive models. Used by worker and tests."""
+        """Ingest + extract (+ optional refine), then build interactive models.
+
+        With refine on: keep all frames (blur cull starves reconstruction
+        overlap) and the AFTER pane shows the photometrically refined mesh
+        registered onto the Polycam mesh — a genuine before/after.
+        """
         from photograham.pipeline import run_pipeline
 
+        opts = dict(self.opts)
+        if self.do_refine.get():
+            opts["top"] = 0
         result = run_pipeline(
             self.sample_dir.get(),
             self.workdir,
             render_video=False,
             progress=progress,
-            **self.opts,
+            **opts,
         )
-        self.load_models(result["stl"], result["obj"], samples=self.view_samples)
+        after = result["obj"]
+        if self.do_refine.get():
+            mesh = _refine_impl(self.workdir, progress=progress)
+            if progress:
+                progress("align", 0, 1)
+            after = Path(self.workdir) / "refined_aligned.ply"
+            _align_impl(mesh, result["stl"], after)
+            if progress:
+                progress("align", 1, 1)
+        self.load_models(result["stl"], after, samples=self.view_samples)
         return result
 
     def _run_async(self):

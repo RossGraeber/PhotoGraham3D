@@ -59,8 +59,10 @@ Windows builds: [COLMAP releases](https://github.com/colmap/colmap/releases)
 photograham gui
 ```
 
-Pick a Polycam sample folder, hit Run, watch progress, then inspect the
-result in linked interactive 3D views: drag either pane to orbit both meshes
+Pick a Polycam sample folder, tick **Refine** (on by default when the COLMAP /
+OpenMVS binaries are installed) and hit Run: the app ingests, reconstructs,
+photometrically refines, and registers the result onto the Polycam mesh, then
+shows a genuine before/after. Inspect it in linked interactive 3D views: drag either pane to orbit both meshes
 in sync, mouse wheel to zoom. Views render on demand (no pre-baked movie), so
 you can hold any angle while comparing. A Solid / Point cloud toggle switches
 both panes between the closed surface and a sparse point rendering — the

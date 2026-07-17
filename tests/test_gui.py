@@ -60,6 +60,47 @@ class TestApp:
         finally:
             app.destroy()
 
+    def test_run_with_refine_uses_refined_mesh(self, sample_dir, tmp_path, monkeypatch):
+        """Refine enabled: AFTER pane loads the ICP-aligned refined mesh, and
+        ingest keeps all frames (blur cull starves reconstruction overlap)."""
+        import shutil
+
+        from photograham import gui as gui_mod
+        from photograham.gui import App
+
+        seen = {}
+
+        def fake_refine(workdir, progress=None, **kw):
+            out = tmp_path / "refined.ply"
+            import trimesh
+
+            trimesh.creation.icosphere(subdivisions=1).export(out)
+            if progress:
+                progress("mvs_refine", 1, 1)
+            return out
+
+        def fake_align(src, dst, out, **kw):
+            seen["align"] = (str(src), str(dst))
+            shutil.copy(src, out)
+            return None
+
+        monkeypatch.setattr(gui_mod, "_refine_impl", fake_refine)
+        monkeypatch.setattr(gui_mod, "_align_impl", fake_align)
+
+        app = App()
+        try:
+            app.sample_dir.set(str(sample_dir))
+            app.workdir = str(tmp_path / "work")
+            app.opts.update({"up": "z"})
+            app.view_samples = 50_000
+            app.do_refine.set(True)
+            app.run_pipeline_blocking()
+            assert "align" in seen  # refined mesh aligned onto the polycam stl
+            assert seen["align"][1].endswith(".stl")
+            assert app._photo_after is not None
+        finally:
+            app.destroy()
+
     def test_e2e_run_populates_interactive_views(self, sample_dir, tmp_path):
         from photograham.gui import App
 
@@ -69,6 +110,7 @@ class TestApp:
             app.workdir = str(tmp_path / "work")
             app.opts.update({"top": 3, "up": "z"})
             app.view_samples = 50_000
+            app.do_refine.set(False)  # plain compare path
             app.run_pipeline_blocking()
             assert app._photo_before is not None
             assert app._photo_after is not None
