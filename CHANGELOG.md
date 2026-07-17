@@ -2,6 +2,14 @@
 
 Revision letters track repository state. Each merged PR advances one letter.
 
+## Rev I — 2026-07-17 — Windows GUI app (PR #8)
+- `photograham gui`: tkinter (stdlib) desktop app — pick Polycam sample
+  folder, run the pipeline on a background thread with a live progress bar,
+  then interactively compare results: synchronized side-by-side viewer with
+  scrub slider and play/pause.
+- `ViewerState` (pure logic) unit-tested; widget + full-pipeline GUI E2E
+  tests (skipped automatically on display-less machines). Suite 36 tests.
+
 ## Rev H — 2026-07-17 — Pipeline module + TUI progress (PR #7)
 - `photograham.pipeline`: shared asset detection + one-shot pipeline with
   per-stage progress callbacks (ingest/extract/render/encode).
