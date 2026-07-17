@@ -14,5 +14,6 @@ dist/
 # tool output
 work/
 out/
+output/
 *.mp4
 !docs/**/*.mp4

@@ -12,6 +12,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO))
 
+# Windows consoles default to cp1252; Polycam filenames contain ’ and •
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 
 def classify_zips(sample_dir: Path):
     raw = mesh = None
