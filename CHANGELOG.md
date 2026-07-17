@@ -2,6 +2,11 @@
 
 Revision letters track repository state. Each merged PR advances one letter.
 
+## Rev G — 2026-07-17 — Console encoding fix (PR #6)
+- `run_sample.py`: force UTF-8 stdout — Windows cp1252 consoles crashed on
+  Polycam filenames containing `’`/`•` (hit on Samples/Marvel1).
+- Ignore `output/` work-product directory.
+
 ## Rev F — 2026-07-17 — Claude Code skill (PR #5)
 - `.claude/skills/photograham/`: project skill exposing the CLI to Claude —
   command reference, sample-data facts (Y-up meshes, zip layout, perf knobs),
