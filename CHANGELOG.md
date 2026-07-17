@@ -2,6 +2,14 @@
 
 Revision letters track repository state. Each merged PR advances one letter.
 
+## Rev M — 2026-07-17 — GUI refine integration (PR #12)
+- "Refine (COLMAP+OpenMVS)" checkbox in the GUI (on by default when binaries
+  are present, disabled otherwise). With it on, the AFTER pane shows the
+  photometrically refined mesh registered onto the Polycam mesh — a genuine
+  before/after instead of STL-vs-OBJ. Blur cull is bypassed for refinement
+  runs (culling starves reconstruction overlap). Progress bar spans all
+  eleven stages. Suite 58 tests.
+
 ## Rev L — 2026-07-17 — Photogrammetric refinement stage (PR #11)
 - `photograham refine <workdir>`: COLMAP SfM (features → sequential match →
   map → undistort) then OpenMVS densify → mesh → photometric RefineMesh.
