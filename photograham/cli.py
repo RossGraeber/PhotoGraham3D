@@ -33,6 +33,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--size", type=int, default=480)
     p_run.add_argument("--up", choices=["y", "z"], default="y")
 
+    sub.add_parser("gui", help="windows app: pick sample folder, run, interactive comparison")
+
     p_compare = sub.add_parser(
         "compare", help="side-by-side untextured turntable video of two meshes"
     )
@@ -77,6 +79,12 @@ def main(argv: list[str] | None = None) -> int:
             size=args.size,
             up=args.up,
         )
+        return 0
+
+    if args.command == "gui":
+        from photograham.gui import main as gui_main
+
+        gui_main()
         return 0
 
     if args.command == "compare":

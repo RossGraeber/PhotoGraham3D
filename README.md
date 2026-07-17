@@ -32,6 +32,16 @@ photograham compare <before> <after> -o cmp.mp4           # side-by-side untextu
 directory and shows per-stage progress bars (ingest → extract → render ×2 →
 encode).
 
+### Desktop app
+
+```
+photograham gui
+```
+
+Pick a Polycam sample folder, hit Run, watch progress, then scrub or play the
+synchronized before/after turntable directly in the window. Built on stdlib
+tkinter — no extra GUI dependencies.
+
 Comparison videos render geometry only (no textures) so surface differences are
 visible. Run tests with `pytest`, lint with `ruff check .`.
 
