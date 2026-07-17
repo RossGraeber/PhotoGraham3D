@@ -42,6 +42,15 @@ records per-frame sharpness in `manifest.json`. `compare` accepts any mesh
 format trimesh reads (STL/OBJ/PLY/GLB); `--up y` if the model is Y-up,
 `--frames`/`--size` trade quality for speed.
 
+## Claude Code skill
+
+The repo ships a project skill at [.claude/skills/photograham/](.claude/skills/photograham/SKILL.md)
+so Claude can drive the CLI directly, including one-shot sample processing:
+
+```
+.venv/Scripts/python .claude/skills/photograham/scripts/run_sample.py Samples/NYPL
+```
+
 ## Roadmap
 
 Remaining pipeline stages (poses → align → reconstruct → refine → texture) are

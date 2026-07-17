@@ -2,6 +2,12 @@
 
 Revision letters track repository state. Each merged PR advances one letter.
 
+## Rev F — 2026-07-17 — Claude Code skill (PR #5)
+- `.claude/skills/photograham/`: project skill exposing the CLI to Claude —
+  command reference, sample-data facts (Y-up meshes, zip layout, perf knobs),
+  and `scripts/run_sample.py` one-shot ingest+compare per sample directory.
+- Verified end-to-end on `Samples/Marvel2`.
+
 ## Rev E — 2026-07-17 — Compare command + end-to-end tests (PR #4)
 - `photograham compare <before> <after> -o cmp.mp4`: synchronized side-by-side
   untextured turntable video, BEFORE/AFTER labels, divider.
