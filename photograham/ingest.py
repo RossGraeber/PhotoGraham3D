@@ -89,11 +89,17 @@ def ingest(
         skipped.extend({"name": f["stem"], "reason": "blur-cull"} for f in culled)
         frames = [f for f in frames if f["stem"] in keep_stems]
 
+    # ordinal zero-padded names: COLMAP's sequential matcher orders images
+    # lexicographically, and Polycam's variable-length timestamp names would
+    # scramble the capture sequence (observed: 60-image capture collapsing to
+    # a 2-image reconstruction)
     manifest_frames = []
-    for f in frames:
-        jpg_name = f["stem"] + ".jpg"
+    for i, f in enumerate(frames):
+        jpg_name = f"f{i:05d}.jpg"
         f["img"].save(img_dir / jpg_name, quality=95)
-        manifest_frames.append({"name": jpg_name, "blur_score": f["blur_score"]})
+        manifest_frames.append(
+            {"name": jpg_name, "source": f["stem"], "blur_score": f["blur_score"]}
+        )
 
     manifest = {
         "source_zip": str(zip_path),

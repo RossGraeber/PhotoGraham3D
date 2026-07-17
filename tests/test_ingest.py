@@ -72,14 +72,18 @@ def test_ingest_top_keeps_sharpest(capture_zip, tmp_path):
     result = ingest(str(capture_zip), str(out), top=3)
     assert result["kept"] == 3
     manifest = json.loads((out / "manifest.json").read_text())
-    kept_names = [f["name"] for f in manifest["frames"]]
-    # the 3 sharp (noise) frames are timestamps 1000,1100,1200
-    assert set(kept_names) == {"1000.jpg", "1100.jpg", "1200.jpg"}
+    # the 3 sharp (noise) frames are source timestamps 1000,1100,1200
+    assert {f["source"] for f in manifest["frames"]} == {"1000", "1100", "1200"}
 
 
-def test_ingest_frames_ordered_by_timestamp(capture_zip, tmp_path):
+def test_ingest_names_ordinal_and_lexically_ordered(capture_zip, tmp_path):
+    """COLMAP sorts images lexicographically; output names must preserve
+    capture order under string sort (Polycam timestamps don't)."""
     out = tmp_path / "work"
     ingest(str(capture_zip), str(out))
     manifest = json.loads((out / "manifest.json").read_text())
-    stamps = [int(f["name"].split(".")[0]) for f in manifest["frames"]]
-    assert stamps == sorted(stamps)
+    names = [f["name"] for f in manifest["frames"]]
+    sources = [int(f["source"]) for f in manifest["frames"]]
+    assert names == sorted(names)  # lexical order == capture order
+    assert sources == sorted(sources)
+    assert names[0] == "f00000.jpg"

@@ -32,6 +32,27 @@ photograham compare <before> <after> -o cmp.mp4           # side-by-side untextu
 directory and shows per-stage progress bars (ingest → extract → render ×2 →
 encode).
 
+### Refinement (COLMAP + OpenMVS)
+
+```
+photograham refine <workdir> [--max-image-size 1600] [--align-to <polycam.stl>]
+```
+
+Runs the M1 pipeline from the research doc on an ingested capture: COLMAP
+feature extraction → sequential matching → incremental SfM → undistortion,
+then OpenMVS densify → mesh → **photometric refine** (Vu et al. 2012) — the
+photographs, not the Polycam mesh, define the final geometry. `--align-to`
+registers the result back onto the original Polycam mesh (ICP with scale) so
+before/after live in one frame. Output: `<workdir>/mvs/model_dense_mesh_refine.ply`
+(+ `<workdir>/refined_aligned.ply`), full logs in `<workdir>/refine.log`.
+
+Binaries are auto-discovered from `tools/bin/colmap.exe` and `tools/openmvs/`
+(or `PHOTOGRAHAM_COLMAP` / `PHOTOGRAHAM_OPENMVS` env vars, or PATH). Grab
+Windows builds: [COLMAP releases](https://github.com/colmap/colmap/releases)
+(`colmap-x64-windows-cuda.zip` → extract into `tools/`) and
+[OpenMVS releases](https://github.com/cdcseacave/openMVS/releases)
+(`OpenMVS_Windows_x64_CUDA.7z` → extract into `tools/openmvs/`).
+
 ### Desktop app
 
 ```

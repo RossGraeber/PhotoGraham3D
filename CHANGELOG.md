@@ -2,6 +2,30 @@
 
 Revision letters track repository state. Each merged PR advances one letter.
 
+## Rev L — 2026-07-17 — Photogrammetric refinement stage (PR #11)
+- `photograham refine <workdir>`: COLMAP SfM (features → sequential match →
+  map → undistort) then OpenMVS densify → mesh → photometric RefineMesh.
+  Photographs are the ground truth; the Polycam mesh is no longer the ceiling.
+- `--align-to` registers the refined mesh onto the Polycam mesh (trimesh ICP
+  with scale) for same-frame comparison and export.
+- Tool discovery: `tools/` dir, `PHOTOGRAHAM_COLMAP`/`PHOTOGRAHAM_OPENMVS`,
+  PATH. Stage logs in `<workdir>/refine.log`. Rich progress per stage.
+- Field fixes from real-capture validation (NYPL, 101 frames → 78 registered,
+  1.05M dense points, refined mesh recovers carving detail Polycam smoothed):
+  - ingest writes ordinal `f00000.jpg` names — COLMAP orders images
+    lexicographically and Polycam's variable-length timestamps scrambled the
+    sequence (2/60 images registered before the fix);
+  - exhaustive matching for ≤150 images (Polycam keyframe order is not
+    spatial adjacency); sequential matching above;
+  - largest-submodel selection instead of hardcoded `sparse/0`;
+  - absolute paths for OpenMVS (relative inputs get doubled against `-w`);
+  - non-CUDA OpenMVS build (CUDA 2.4.0 binaries fail on RTX 3060 with
+    "named symbol not found" and ignore `--cuda-device -1`).
+- 10 unit tests (tool discovery, SfM/dense plans, matcher choice, submodel
+  selection, stage sequencing/failure, ICP recovery of a known similarity
+  transform). Wiki citations added (Schönberger 2016; Shen 2013; Jancosek
+  2011; Vu 2012; Besl & McKay 1992).
+
 ## Rev K — 2026-07-17 — Solid / point-cloud view toggle (PR #10)
 - GUI radio toggle switches both linked panes between dense solid surface and
   sparse point-cloud rendering (deterministic 5% splat subset) — point view

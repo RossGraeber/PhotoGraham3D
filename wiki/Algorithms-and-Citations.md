@@ -25,6 +25,21 @@ Update this page in the same PR that introduces the dependency.
 | pytest | Test runner | MIT | https://pytest.org |
 | ruff | Lint + format | MIT | https://github.com/astral-sh/ruff |
 
+## Refinement pipeline (photograham/refine.py)
+
+| Stage | Algorithm | Source |
+|---|---|---|
+| `colmap_*` | Structure-from-Motion (features, sequential matching, incremental mapping, undistortion) | Schönberger & Frahm, *Structure-from-Motion Revisited*, CVPR 2016. https://colmap.github.io (BSD) |
+| `mvs_densify` | Patch-based dense multi-view stereo | Shen, *Accurate Multiple View 3D Reconstruction Using Patch-Based Stereo for Large-Scale Scenes*, TIP 2013 (OpenMVS implementation) |
+| `mvs_mesh` | Point-cloud-to-mesh via graph-cut on Delaunay tetrahedralization | Jancosek & Pajdla, *Multi-View Reconstruction Preserving Weakly-Supported Surfaces*, CVPR 2011 |
+| `mvs_refine` | Photometric, visibility-consistent mesh refinement | Vu, Labatut, Pons, Keriven, *High Accuracy and Visibility-Consistent Dense Multiview Stereo*, PAMI 2012 |
+| `align_mesh` | Similarity-transform registration (ICP with scale) | Besl & McKay, *A Method for Registration of 3-D Shapes*, PAMI 1992; `trimesh.registration.mesh_other` |
+
+OpenMVS binaries: https://github.com/cdcseacave/openMVS (AGPL-3.0 — binaries
+invoked as external subprocesses, not linked). COLMAP: BSD. Note
+`InterfacePolycam.exe` ships with OpenMVS — direct import for Developer-Mode
+Polycam exports that include `cameras/` poses (ours don't; COLMAP re-solves).
+
 ## Pipeline algorithms planned (not yet in code)
 
 See [docs/refinement-research.md](../docs/refinement-research.md) §7 for the full

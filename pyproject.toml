@@ -13,6 +13,8 @@ dependencies = [
     "pillow",
     "pillow-heif",
     "rich",
+    "scipy",
+    "rtree",
 ]
 
 [project.scripts]
