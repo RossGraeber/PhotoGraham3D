@@ -2,6 +2,13 @@
 
 Revision letters track repository state. Each merged PR advances one letter.
 
+## Rev D — 2026-07-17 — Turntable renderer + video writer (PR #3)
+- `photograham.render`: untextured turntable frames via dense point-splat
+  z-buffer (pure numpy, no OpenGL); orthographic camera, Lambert shading,
+  Y-up/Z-up support, 2× supersampling.
+- `photograham.video`: raw-RGB pipe to system ffmpeg → H.264 MP4.
+- 8 new unit tests (renderer geometry/rotation/axis; video encode/padding).
+
 ## Rev C — 2026-07-17 — Ingest stage (PR #2)
 - `photograham ingest`: extracts `keyframes/images/*` from Polycam raw zips,
   decodes HEIF/HEIC to JPEG, skips zero-byte/corrupt frames, scores sharpness
