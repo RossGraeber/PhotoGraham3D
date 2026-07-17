@@ -2,6 +2,13 @@
 
 Revision letters track repository state. Each merged PR advances one letter.
 
+## Rev E — 2026-07-17 — Compare command + end-to-end tests (PR #4)
+- `photograham compare <before> <after> -o cmp.mp4`: synchronized side-by-side
+  untextured turntable video, BEFORE/AFTER labels, divider.
+- End-to-end tests driving the real CLI: ingest over a synthetic capture zip,
+  compare over two generated meshes producing a playable MP4.
+- MVP complete: suite 23 tests, ruff clean.
+
 ## Rev D — 2026-07-17 — Turntable renderer + video writer (PR #3)
 - `photograham.render`: untextured turntable frames via dense point-splat
   z-buffer (pure numpy, no OpenGL); orthographic camera, Lambert shading,

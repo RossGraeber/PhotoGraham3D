@@ -30,5 +30,24 @@ photograham compare <before> <after> -o cmp.mp4           # side-by-side untextu
 Comparison videos render geometry only (no textures) so surface differences are
 visible. Run tests with `pytest`, lint with `ruff check .`.
 
+### Example — Polycam sample
+
+```
+photograham ingest "Samples/NYPL/2_9_2026 (1).zip" -o work/nypl --top 200
+photograham compare Samples/NYPL/2_9_2026.stl work/nypl/refined.ply -o work/nypl/cmp.mp4
+```
+
+`ingest` skips the zero-byte HEIC frames present in some Polycam exports and
+records per-frame sharpness in `manifest.json`. `compare` accepts any mesh
+format trimesh reads (STL/OBJ/PLY/GLB); `--up y` if the model is Y-up,
+`--frames`/`--size` trade quality for speed.
+
+## Roadmap
+
+Remaining pipeline stages (poses → align → reconstruct → refine → texture) are
+specified in [docs/refinement-research.md](docs/refinement-research.md) §5;
+each will arrive as its own PR with tests, changelog revision, and wiki
+citations.
+
 Later stages (poses, reconstruct, refine, texture) follow the design in the
 research document.
