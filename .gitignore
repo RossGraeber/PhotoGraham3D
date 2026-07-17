@@ -1,0 +1,18 @@
+# large capture data — never commit
+Samples/
+
+# python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# tool output
+work/
+out/
+*.mp4
+!docs/**/*.mp4
