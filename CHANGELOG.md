@@ -2,6 +2,16 @@
 
 Revision letters track repository state. Each merged PR advances one letter.
 
+## Rev H — 2026-07-17 — Pipeline module + TUI progress (PR #7)
+- `photograham.pipeline`: shared asset detection + one-shot pipeline with
+  per-stage progress callbacks (ingest/extract/render/encode).
+- `photograham run <sample-dir>`: full pipeline with live Rich progress bars.
+- Progress plumbing in `ingest` and `render_turntable_frames` (optional
+  callbacks, behavior unchanged when omitted).
+- Skill helper now a thin wrapper over the pipeline (dedupe).
+- 7 new tests (pipeline detection/progress, per-module progress units,
+  `run` E2E). Suite 30 tests.
+
 ## Rev G — 2026-07-17 — Console encoding fix (PR #6)
 - `run_sample.py`: force UTF-8 stdout — Windows cp1252 consoles crashed on
   Polycam filenames containing `’`/`•` (hit on Samples/Marvel1).

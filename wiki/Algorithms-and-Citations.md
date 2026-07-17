@@ -20,6 +20,7 @@ Update this page in the same PR that introduces the dependency.
 | numpy | All array math, software rasterization | BSD | https://numpy.org |
 | Pillow + pillow-heif | Image IO; HEIF/HEIC decode (libheif bindings) | MIT-CMU / BSD (libheif LGPL) | https://github.com/bigcat88/pillow_heif |
 | FFmpeg (system binary) | Frame sequence → H.264 MP4 | GPL/LGPL build-dependent | https://ffmpeg.org |
+| rich | Terminal progress bars (TUI) | MIT | https://github.com/Textualize/rich |
 | pytest | Test runner | MIT | https://pytest.org |
 | ruff | Lint + format | MIT | https://github.com/astral-sh/ruff |
 

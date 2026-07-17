@@ -23,6 +23,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--top", type=int, default=0, help="keep only N sharpest frames (0 = keep all)"
     )
 
+    p_run = sub.add_parser(
+        "run", help="full sample pipeline with live progress (ingest + render + compare)"
+    )
+    p_run.add_argument("sample_dir", help="Samples/<X> directory with raw zip, mesh zip, stl")
+    p_run.add_argument("-o", "--output", default="", help="work directory (default work/<name>)")
+    p_run.add_argument("--top", type=int, default=60)
+    p_run.add_argument("--frames", type=int, default=48)
+    p_run.add_argument("--size", type=int, default=480)
+    p_run.add_argument("--up", choices=["y", "z"], default="y")
+
     p_compare = sub.add_parser(
         "compare", help="side-by-side untextured turntable video of two meshes"
     )
@@ -51,6 +61,22 @@ def main(argv: list[str] | None = None) -> int:
 
         result = ingest(args.zip_path, args.output, top=args.top)
         print(f"kept {result['kept']} frames, skipped {result['skipped']} -> {args.output}")
+        return 0
+
+    if args.command == "run":
+        from pathlib import Path
+
+        from photograham.tui import run_with_tui
+
+        workdir = args.output or str(Path("work") / Path(args.sample_dir).name.lower())
+        run_with_tui(
+            args.sample_dir,
+            workdir,
+            top=args.top,
+            frames=args.frames,
+            size=args.size,
+            up=args.up,
+        )
         return 0
 
     if args.command == "compare":

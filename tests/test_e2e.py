@@ -22,6 +22,24 @@ def test_e2e_ingest(tmp_path, capsys):
 
 
 @pytest.mark.skipif(not ffmpeg_available(), reason="ffmpeg not on PATH")
+def test_e2e_run_pipeline_with_tui(sample_dir, tmp_path):
+    work = tmp_path / "work"
+    rc = main(
+        [
+            "run", str(sample_dir),
+            "-o", str(work),
+            "--top", "3",
+            "--frames", "4",
+            "--size", "64",
+            "--up", "z",
+        ]
+    )
+    assert rc == 0
+    assert (work / "compare.mp4").stat().st_size > 1000
+    assert (work / "manifest.json").exists()
+
+
+@pytest.mark.skipif(not ffmpeg_available(), reason="ffmpeg not on PATH")
 def test_e2e_compare(tmp_path, capsys):
     before = tmp_path / "polycam.stl"
     after = tmp_path / "refined.ply"

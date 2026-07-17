@@ -23,9 +23,14 @@ Requires Python ≥3.11 and a system `ffmpeg` on PATH (video assembly).
 
 ```
 photograham --version
+photograham run <Samples/X> [-o workdir] [--top N] [--frames N] [--size PX]  # full pipeline, live progress
 photograham ingest <capture.zip> -o <workdir> [--top N]   # extract + decode + cull keyframes
 photograham compare <before> <after> -o cmp.mp4           # side-by-side untextured turntable video
 ```
+
+`run` auto-detects the raw capture zip, mesh zip, and STL inside a sample
+directory and shows per-stage progress bars (ingest → extract → render ×2 →
+encode).
 
 Comparison videos render geometry only (no textures) so surface differences are
 visible. Run tests with `pytest`, lint with `ruff check .`.
