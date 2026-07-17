@@ -12,6 +12,7 @@ dependencies = [
     "trimesh",
     "pillow",
     "pillow-heif",
+    "rich",
 ]
 
 [project.scripts]

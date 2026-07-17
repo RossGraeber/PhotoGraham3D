@@ -60,8 +60,12 @@ def render_turntable_frames(
     size: int = 720,
     up: str = "z",
     elev_deg: float = _ELEV_DEG,
+    progress=None,
 ) -> list[np.ndarray]:
-    """Render one full revolution; returns n_frames uint8 (size, size, 3) images."""
+    """Render one full revolution; returns n_frames uint8 (size, size, 3) images.
+
+    progress(done, total) is called after each frame, when given.
+    """
     mesh = mesh_or_path if isinstance(mesh_or_path, trimesh.Trimesh) else load_mesh(mesh_or_path)
     render_res = size * _SUPER
     n_samples = _SAMPLES_PER_PIXEL * render_res * render_res
@@ -96,4 +100,6 @@ def render_turntable_frames(
         # box-downsample supersampled buffer
         img = img.reshape(size, _SUPER, size, _SUPER).mean(axis=(1, 3)).astype(np.uint8)
         frames.append(np.repeat(img[:, :, None], 3, axis=2))
+        if progress:
+            progress(i + 1, n_frames)
     return frames

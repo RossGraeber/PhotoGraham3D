@@ -25,13 +25,16 @@ def blur_score(gray: np.ndarray) -> float:
     return float(lap.var())
 
 
-def ingest(zip_path: str, output_dir: str, top: int = 0, max_edge: int = 0) -> dict:
+def ingest(
+    zip_path: str, output_dir: str, top: int = 0, max_edge: int = 0, progress=None
+) -> dict:
     """Extract keyframe images from a Polycam raw zip into output_dir/images.
 
     - decodes HEIF/HEIC to JPEG named <timestamp>.jpg
     - skips zero-byte / undecodable entries
     - scores every frame for blur; with top>0 keeps only the N sharpest
     - writes manifest.json with per-frame scores and the skip list
+    - progress(done, total) is called after each archive entry, when given
     Returns {"kept": int, "skipped": int}.
     """
     out = Path(output_dir)
@@ -47,7 +50,9 @@ def ingest(zip_path: str, output_dir: str, top: int = 0, max_edge: int = 0) -> d
             if e.filename.startswith("keyframes/images/")
             and e.filename.lower().endswith((".heif", ".heic", ".jpg", ".jpeg", ".png"))
         ]
-        for e in entries:
+        for i, e in enumerate(entries):
+            if progress:
+                progress(i + 1, len(entries))
             name = Path(e.filename).name
             if e.file_size == 0:
                 skipped.append({"name": name, "reason": "zero-byte"})
