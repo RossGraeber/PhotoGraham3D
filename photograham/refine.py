@@ -46,9 +46,11 @@ def find_tools() -> dict:
     return {"colmap": colmap, "openmvs": openmvs}
 
 
-_EXHAUSTIVE_LIMIT = 150  # below this, exhaustive matching is cheap on GPU and far
+_EXHAUSTIVE_LIMIT = 250  # below this, exhaustive matching is cheap on GPU and far
 # more robust than sequential: Polycam keyframes mix passes, so capture order
-# is not spatial adjacency (observed: sequential → 2/60 registered images)
+# is not spatial adjacency (observed: sequential → 2/60 and 2/152 registered)
+_MIN_REGISTRATION = 0.3  # fail loudly below this registered-image fraction —
+# a 2-image "reconstruction" otherwise sails through and produces garbage
 
 
 def plan_sfm(workdir, tools: dict, n_images: int, max_image_size: int = 1600) -> list:
@@ -90,6 +92,15 @@ def plan_sfm(workdir, tools: dict, n_images: int, max_image_size: int = 1600) ->
             "--output_path", str(sparse),
         ]),
     ]
+
+
+def registered_count(submodel_dir) -> int:
+    """Number of registered images in a COLMAP binary model (images.bin
+    starts with the image count as uint64 little-endian)."""
+    import struct
+
+    with open(Path(submodel_dir) / "images.bin", "rb") as f:
+        return struct.unpack("<Q", f.read(8))[0]
 
 
 def best_submodel(sparse_dir) -> Path:
@@ -183,7 +194,14 @@ def refine(workdir, tools: dict | None = None, max_image_size: int = 1600,
     with open(log_path, "a", encoding="utf-8") as log:
         run_plan(plan_sfm(workdir, tools, n_images, max_image_size=max_image_size), log)
         sparse_model = best_submodel(workdir / "colmap" / "sparse")
-        log.write(f"\n=== selected submodel: {sparse_model}\n")
+        n_reg = registered_count(sparse_model)
+        log.write(f"\n=== selected submodel: {sparse_model} ({n_reg}/{n_images} registered)\n")
+        if n_reg < max(3, _MIN_REGISTRATION * n_images):
+            raise RuntimeError(
+                f"reconstruction too weak: {n_reg}/{n_images} images registered — "
+                "capture likely lacks overlap or texture; refusing to build a "
+                f"garbage mesh. See {log_path}"
+            )
         run_plan(plan_dense(workdir, tools, sparse_model, max_image_size=max_image_size), log)
 
     mesh = workdir / "mvs" / "model_dense_mesh_refine.ply"

@@ -2,6 +2,17 @@
 
 Revision letters track repository state. Each merged PR advances one letter.
 
+## Rev N — 2026-07-17 — Matcher limit + registration quality gate (PR #13)
+- Exhaustive-matching limit raised 150 → 250: Marvel2 (152 frames) fell just
+  over the old limit into sequential matching and collapsed to 2/152
+  registered images.
+- Registration quality gate: refine now fails loudly when fewer than 30% of
+  images register, instead of silently producing a garbage mesh from a
+  2-image reconstruction.
+- Marvel2 validated after fix: 65/152 registered, refined mesh with strong
+  relief detail in ~5 min. 2 new tests (uint64 model reader, weak-recon
+  rejection). Suite 60 tests.
+
 ## Rev M — 2026-07-17 — GUI refine integration (PR #12)
 - "Refine (COLMAP+OpenMVS)" checkbox in the GUI (on by default when binaries
   are present, disabled otherwise). With it on, the AFTER pane shows the

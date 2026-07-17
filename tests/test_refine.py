@@ -52,10 +52,44 @@ def test_plan_sfm_stage_sequence(tmp_path):
 
 def test_plan_sfm_matcher_choice(tmp_path):
     t = _fake_tools(tmp_path)
-    small = dict(plan_sfm(tmp_path / "w", t, n_images=100))["colmap_match"]
+    small = dict(plan_sfm(tmp_path / "w", t, n_images=250))["colmap_match"]
     large = dict(plan_sfm(tmp_path / "w", t, n_images=400))["colmap_match"]
-    assert "exhaustive_matcher" in small
+    assert "exhaustive_matcher" in small  # Polycam-scale captures stay exhaustive
     assert "sequential_matcher" in large
+
+
+def test_registered_count_reads_uint64(tmp_path):
+    import struct
+
+    from photograham.refine import registered_count
+
+    d = tmp_path / "model"
+    d.mkdir()
+    (d / "images.bin").write_bytes(struct.pack("<Q", 78) + b"junk")
+    assert registered_count(d) == 78
+
+
+def test_refine_rejects_weak_reconstruction(tmp_path, monkeypatch):
+    """2/152 registered must raise, not silently build a garbage mesh."""
+    import struct
+
+    t = _fake_tools(tmp_path)
+
+    def ok_run(cmd, **kw):
+        class R:
+            returncode = 0
+        return R()
+
+    monkeypatch.setattr(refine_mod.subprocess, "run", ok_run)
+    work = tmp_path / "work"
+    (work / "images").mkdir(parents=True)
+    for i in range(152):
+        (work / "images" / f"f{i:05d}.jpg").write_bytes(b"")
+    sub = work / "colmap" / "sparse" / "0"
+    sub.mkdir(parents=True)
+    (sub / "images.bin").write_bytes(struct.pack("<Q", 2))
+    with pytest.raises(RuntimeError, match="2/152"):
+        refine(work, tools=t)
 
 
 def test_plan_dense_stage_sequence(tmp_path):
@@ -102,8 +136,10 @@ def test_refine_runs_plan_and_reports(tmp_path, monkeypatch):
     work = tmp_path / "work"
     (work / "images").mkdir(parents=True)
     (work / "images" / "f00000.jpg").write_bytes(b"")
+    import struct
+
     (work / "colmap" / "sparse" / "0").mkdir(parents=True)
-    (work / "colmap" / "sparse" / "0" / "images.bin").write_bytes(b"x")
+    (work / "colmap" / "sparse" / "0" / "images.bin").write_bytes(struct.pack("<Q", 3))
     (work / "mvs").mkdir(parents=True)
     (work / "mvs" / "model_dense_mesh_refine.ply").write_bytes(b"ply")
     events = []
