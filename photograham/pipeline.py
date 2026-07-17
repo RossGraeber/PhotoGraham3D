@@ -41,9 +41,15 @@ def run_pipeline(
     size: int = 480,
     up: str = "y",
     fps: int = 30,
+    render_video: bool = True,
     progress=None,
 ) -> dict:
-    """Ingest + extract + render before/after + encode. Returns paths and counts."""
+    """Ingest + extract (+ optionally render before/after + encode a video).
+
+    With render_video=False, stops after mesh extraction — callers that view
+    meshes interactively (the GUI) don't need the turntable movie.
+    Returns paths and counts; video/frames are None/absent when skipped.
+    """
 
     def report(stage, done, total):
         if progress:
@@ -65,6 +71,15 @@ def run_pipeline(
         zf.extractall(mesh_dir)
     obj = next(mesh_dir.rglob("*.obj"))
     report("extract", 1, 1)
+
+    if not render_video:
+        return {
+            "video": None,
+            "kept": result["kept"],
+            "skipped": result["skipped"],
+            "stl": assets["stl"],
+            "obj": obj,
+        }
 
     before = render_turntable_frames(
         load_mesh(str(assets["stl"])),

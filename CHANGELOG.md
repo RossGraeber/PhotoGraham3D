@@ -2,6 +2,17 @@
 
 Revision letters track repository state. Each merged PR advances one letter.
 
+## Rev J — 2026-07-17 — Linked interactive 3D views in GUI (PR #9)
+- GUI panes are now live 3D views: drag either pane to orbit BOTH meshes in
+  sync, mouse wheel zooms both. Rendered on demand from `SplatModel` —
+  meshes sampled once (~5 s), each view re-renders in ~0.17 s/pane.
+- Movie stopgap removed from the GUI; `run_pipeline(render_video=False)`
+  skips render+encode. CLI `compare`/`run` still produce turntable MP4s.
+- `render.py` refactored around reusable `SplatModel` (turntable is now a
+  thin wrapper — CLI behavior unchanged).
+- 13 new/updated tests (SplatModel views/zoom/determinism, orbit clamps,
+  no-video pipeline, linked-drag GUI, GUI E2E). Suite 43 tests.
+
 ## Rev I — 2026-07-17 — Windows GUI app (PR #8)
 - `photograham gui`: tkinter (stdlib) desktop app — pick Polycam sample
   folder, run the pipeline on a background thread with a live progress bar,

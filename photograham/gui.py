@@ -1,5 +1,7 @@
-"""Tkinter MVP app: pick a Polycam sample folder, run the pipeline with live
-progress, then interactively scrub/play the synchronized before/after turntable.
+"""Tkinter app: pick a Polycam sample folder, run the pipeline with live
+progress, then inspect BEFORE/AFTER meshes in linked interactive 3D views —
+drag either pane to orbit both, mouse wheel to zoom both. No pre-rendered
+movie: views are rendered on demand from a SplatModel sampled once per mesh.
 
 tkinter is stdlib — no GUI framework dependency. Pipeline work runs on a
 background thread; Tk widgets are only touched from the main thread via a
@@ -12,60 +14,47 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, ttk
 
-import numpy as np
 from PIL import Image, ImageTk
 
-from photograham.compare import side_by_side
+_STAGES = ["ingest", "extract"]
+_PANE_SIZE = 420
+_VIEW_SAMPLES = 1_500_000  # splats per mesh: dense enough at pane size, fast to rotate
+_DRAG_AZIMUTH_RATE = 0.01  # radians per pixel
+_DRAG_ELEV_RATE = 0.3  # degrees per pixel
 
-_PLAY_MS = 50  # ~20 fps playback
-_STAGES = ["ingest", "extract", "render_before", "render_after", "encode"]
 
-
-class ViewerState:
-    """Frame store + scrub logic, independent of Tk for unit testing."""
+class LinkedOrbitState:
+    """Shared orbit camera for both panes — the link IS the shared state."""
 
     def __init__(self):
-        self._before: list[np.ndarray] = []
-        self._after: list[np.ndarray] = []
-        self.index = 0
+        self.azimuth = 0.0
+        self.elev_deg = 20.0
+        self.zoom = 1.0
 
-    def set_frames(self, before, after):
-        if len(before) != len(after):
-            raise ValueError("before/after frame counts differ")
-        self._before, self._after = list(before), list(after)
-        self.index = 0
+    def drag(self, dx: float, dy: float):
+        self.azimuth += dx * _DRAG_AZIMUTH_RATE
+        self.elev_deg = max(-85.0, min(85.0, self.elev_deg + dy * _DRAG_ELEV_RATE))
 
-    @property
-    def frame_count(self) -> int:
-        return len(self._before)
-
-    def combined(self, index: int):
-        if not self._before:
-            return None
-        i = max(0, min(index, self.frame_count - 1))
-        return side_by_side(self._before[i], self._after[i])
-
-    def seek(self, index: int) -> int:
-        self.index = max(0, min(int(index), max(self.frame_count - 1, 0)))
-        return self.index
-
-    def step(self) -> int:
-        self.index = (self.index + 1) % max(self.frame_count, 1)
-        return self.index
+    def zoom_by(self, factor: float):
+        self.zoom = max(0.2, min(8.0, self.zoom * factor))
 
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("PhotoGraham3D")
-        self.state_ = None  # avoid clash with tk.Tk.state()
-        self.state = ViewerState()
+        self.orbit = LinkedOrbitState()
         self.sample_dir = tk.StringVar()
         self.status = tk.StringVar(value="pick a sample folder")
         self.workdir = ""
-        self.opts = {"top": 60, "frames": 48, "size": 480, "up": "y"}
-        self._photo = None
-        self._playing = False
+        self.opts = {"top": 60, "up": "y"}
+        self.view_samples = _VIEW_SAMPLES
+        self._model_before = None
+        self._model_after = None
+        self._photo_before = None
+        self._photo_after = None
+        self._drag_origin = None
+        self._render_scheduled = False
         self._queue = queue.Queue()
 
         top = ttk.Frame(self, padding=8)
@@ -81,15 +70,22 @@ class App(tk.Tk):
         self.progressbar.pack(fill="x", side="left", expand=True)
         ttk.Label(prog, textvariable=self.status, width=28).pack(side="right", padx=8)
 
-        self.image_label = ttk.Label(self)
-        self.image_label.pack(padx=8, pady=8)
+        panes = ttk.Frame(self, padding=8)
+        panes.pack()
+        for col, title in enumerate(["BEFORE", "AFTER"]):
+            ttk.Label(panes, text=title, anchor="center").grid(row=0, column=col)
+        self.pane_before = ttk.Label(panes)
+        self.pane_before.grid(row=1, column=0, padx=(0, 4))
+        self.pane_after = ttk.Label(panes)
+        self.pane_after.grid(row=1, column=1, padx=(4, 0))
+        for pane in (self.pane_before, self.pane_after):
+            pane.bind("<ButtonPress-1>", self._on_press)
+            pane.bind("<B1-Motion>", self._on_drag)
+            pane.bind("<MouseWheel>", self._on_wheel)
 
-        bottom = ttk.Frame(self, padding=8)
-        bottom.pack(fill="x")
-        self.play_btn = ttk.Button(bottom, text="Play", command=self._toggle_play, width=6)
-        self.play_btn.pack(side="left")
-        self.slider = ttk.Scale(bottom, from_=0, to=0, command=self._on_slider)
-        self.slider.pack(fill="x", expand=True, padx=8)
+        ttk.Label(
+            self, text="drag to orbit both views · wheel to zoom", foreground="gray"
+        ).pack(pady=(0, 6))
 
     # ---- pipeline ----
 
@@ -101,14 +97,17 @@ class App(tk.Tk):
             self.run_btn.config(state="normal")
 
     def run_pipeline_blocking(self, progress=None):
-        """Synchronous pipeline run; used by the worker thread and by tests."""
+        """Ingest + extract, then build interactive models. Used by worker and tests."""
         from photograham.pipeline import run_pipeline
 
         result = run_pipeline(
-            self.sample_dir.get(), self.workdir, progress=progress, **self.opts
+            self.sample_dir.get(),
+            self.workdir,
+            render_video=False,
+            progress=progress,
+            **self.opts,
         )
-        self.state.set_frames(result["before_frames"], result["after_frames"])
-        self.show_frame(0)
+        self.load_models(result["stl"], result["obj"], samples=self.view_samples)
         return result
 
     def _run_async(self):
@@ -137,7 +136,7 @@ class App(tk.Tk):
                     self.progressbar.config(value=frac)
                     self.status.set(f"{a} {b}/{c}")
                 elif kind == "done":
-                    self.status.set("done — scrub or play")
+                    self.status.set("done — drag to orbit")
                     done = True
                 elif kind == "error":
                     self.status.set(f"error: {a}")
@@ -149,34 +148,57 @@ class App(tk.Tk):
         else:
             self.after(100, self._poll_queue)
 
-    # ---- viewer ----
+    # ---- interactive views ----
 
-    def show_frame(self, index: int):
-        self.slider.config(to=max(self.state.frame_count - 1, 0))
-        i = self.state.seek(index)
-        img = self.state.combined(i)
-        if img is None:
+    def load_models(self, before_path, after_path, samples: int = _VIEW_SAMPLES):
+        """Sample both meshes into splat models and render the initial view."""
+        from photograham.render import SplatModel
+
+        up = self.opts.get("up", "y")
+        self._model_before = SplatModel(str(before_path), up=up, samples=samples)
+        self._model_after = SplatModel(str(after_path), up=up, samples=samples)
+        self.refresh_views()
+
+    def refresh_views(self):
+        if self._model_before is None:
             return
-        self._photo = ImageTk.PhotoImage(Image.fromarray(img))
-        self.image_label.config(image=self._photo)
-        self.slider.set(i)
+        o = self.orbit
+        for model, pane, attr in (
+            (self._model_before, self.pane_before, "_photo_before"),
+            (self._model_after, self.pane_after, "_photo_after"),
+        ):
+            img = model.render(
+                azimuth=o.azimuth, elev_deg=o.elev_deg, size=_PANE_SIZE, zoom=o.zoom
+            )
+            photo = ImageTk.PhotoImage(Image.fromarray(img))
+            setattr(self, attr, photo)
+            pane.config(image=photo)
 
-    def _on_slider(self, value):
-        i = int(float(value))
-        if i != self.state.index:
-            self.show_frame(i)
+    def _schedule_refresh(self):
+        # coalesce rapid drag/wheel events into one render per idle cycle
+        if not self._render_scheduled:
+            self._render_scheduled = True
+            self.after_idle(self._do_refresh)
 
-    def _toggle_play(self):
-        self._playing = not self._playing
-        self.play_btn.config(text="Pause" if self._playing else "Play")
-        if self._playing:
-            self._tick()
+    def _do_refresh(self):
+        self._render_scheduled = False
+        self.refresh_views()
 
-    def _tick(self):
-        if not self._playing or self.state.frame_count == 0:
+    def _on_press(self, event):
+        self._drag_origin = (event.x, event.y)
+
+    def _on_drag(self, event):
+        if self._drag_origin is None:
             return
-        self.show_frame(self.state.step())
-        self.after(_PLAY_MS, self._tick)
+        dx = event.x - self._drag_origin[0]
+        dy = event.y - self._drag_origin[1]
+        self._drag_origin = (event.x, event.y)
+        self.orbit.drag(dx, dy)
+        self._schedule_refresh()
+
+    def _on_wheel(self, event):
+        self.orbit.zoom_by(1.15 if event.delta > 0 else 1 / 1.15)
+        self._schedule_refresh()
 
 
 def main():

@@ -32,5 +32,6 @@ Auto-detects raw zip (contains `keyframes/`) and mesh zip (contains `.obj`), ing
 - Perf: renderer is CPU numpy splatting. 480px/48 frames ≈ 1–2 min per mesh pair; 720px/120 frames is slow. Use small values for previews/tests.
 - Frame check without watching video: `ffmpeg -y -loglevel error -i cmp.mp4 -vf "select=eq(n\,12)" -vframes 1 f.png` then Read f.png.
 - Tests: `.venv/Scripts/python -m pytest -q`. Lint: `.venv/Scripts/ruff check .`.
-- Module map: `photograham/ingest.py` (blur=variance of Laplacian), `render.py` (point-splat z-buffer, `_LIGHT`/`_ELEV_DEG` constants), `video.py` (ffmpeg pipe), `compare.py` (labels+hstack), `cli.py`.
+- Module map: `photograham/ingest.py` (blur=variance of Laplacian), `render.py` (`SplatModel` point-splat z-buffer: sample once, `.render(azimuth, elev_deg, size, zoom)` any view; `_LIGHT`/`_ELEV_DEG` constants), `video.py` (ffmpeg pipe), `compare.py` (labels+hstack), `pipeline.py` (`run_pipeline`, `render_video=False` skips movie), `gui.py` (linked interactive orbit views), `cli.py`.
+- GUI: `photograham gui` — drag either pane orbits both meshes in sync, wheel zooms.
 - Output dirs `work/`, `out/` and `Samples/` are gitignored — never commit them.

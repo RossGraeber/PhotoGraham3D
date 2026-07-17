@@ -39,3 +39,19 @@ def test_run_pipeline_reports_progress(sample_dir, tmp_path):
     assert sum(1 for e in events if e[0] == "render_before") == 4
     ingest_events = [e for e in events if e[0] == "ingest"]
     assert ingest_events[-1][1] == ingest_events[-1][2]  # finishes complete
+
+
+def test_run_pipeline_no_video(sample_dir, tmp_path):
+    events = []
+    out = run_pipeline(
+        sample_dir,
+        tmp_path / "work",
+        top=3,
+        render_video=False,
+        progress=lambda s, d, t: events.append(s),
+    )
+    assert out["video"] is None
+    assert out["stl"].exists() and out["obj"].exists()
+    stages = set(events)
+    assert "ingest" in stages and "extract" in stages
+    assert not {"render_before", "render_after", "encode"} & stages
