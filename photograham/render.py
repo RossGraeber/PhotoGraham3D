@@ -18,6 +18,7 @@ _BG = 18  # background gray
 _LIGHT = np.array([0.35, -0.7, 0.55])
 _ELEV_DEG = 20.0
 _DEFAULT_SAMPLES = 2_000_000
+_POINT_FRACTION = 0.05  # share of splats drawn in point-cloud style
 
 
 def load_mesh(path: str) -> trimesh.Trimesh:
@@ -73,12 +74,24 @@ class SplatModel:
         size: int = 720,
         zoom: float = 1.0,
         supersample: int = 1,
+        style: str = "solid",
     ) -> np.ndarray:
-        """Render one view. azimuth in radians; zoom>1 = closer. uint8 (size,size,3)."""
+        """Render one view. azimuth in radians; zoom>1 = closer. uint8 (size,size,3).
+
+        style: "solid" = dense surface; "points" = sparse point-cloud look
+        (a deterministic subset of splats), useful for judging raw sampling /
+        scan coverage before committing a model to printing or milling.
+        """
+        if style not in ("solid", "points"):
+            raise ValueError(f"unknown style {style!r}: use 'solid' or 'points'")
+        pts, normals = self.pts, self.normals
+        if style == "points":
+            stride = max(1, int(1 / _POINT_FRACTION))
+            pts, normals = pts[::stride], normals[::stride]
         res = size * supersample
         rot = _rot_x(-np.radians(elev_deg)) @ _rot_z(azimuth)
-        p = self.pts @ rot.T
-        n = self.normals @ rot.T
+        p = pts @ rot.T
+        n = normals @ rot.T
 
         # orthographic camera on -Y looking +Y: u=x, v=-z, depth=y (near = small)
         half_extent = 1.1 / zoom

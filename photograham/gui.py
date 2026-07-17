@@ -49,6 +49,7 @@ class App(tk.Tk):
         self.workdir = ""
         self.opts = {"top": 60, "up": "y"}
         self.view_samples = _VIEW_SAMPLES
+        self.view_mode = tk.StringVar(value="solid")
         self._model_before = None
         self._model_after = None
         self._photo_before = None
@@ -83,9 +84,19 @@ class App(tk.Tk):
             pane.bind("<B1-Motion>", self._on_drag)
             pane.bind("<MouseWheel>", self._on_wheel)
 
+        controls = ttk.Frame(self)
+        controls.pack(pady=(0, 6))
+        for text, value in (("Solid", "solid"), ("Point cloud", "points")):
+            ttk.Radiobutton(
+                controls,
+                text=text,
+                value=value,
+                variable=self.view_mode,
+                command=self._schedule_refresh,
+            ).pack(side="left", padx=6)
         ttk.Label(
-            self, text="drag to orbit both views · wheel to zoom", foreground="gray"
-        ).pack(pady=(0, 6))
+            controls, text="· drag to orbit both views · wheel to zoom", foreground="gray"
+        ).pack(side="left", padx=6)
 
     # ---- pipeline ----
 
@@ -168,7 +179,11 @@ class App(tk.Tk):
             (self._model_after, self.pane_after, "_photo_after"),
         ):
             img = model.render(
-                azimuth=o.azimuth, elev_deg=o.elev_deg, size=_PANE_SIZE, zoom=o.zoom
+                azimuth=o.azimuth,
+                elev_deg=o.elev_deg,
+                size=_PANE_SIZE,
+                zoom=o.zoom,
+                style=self.view_mode.get(),
             )
             photo = ImageTk.PhotoImage(Image.fromarray(img))
             setattr(self, attr, photo)
