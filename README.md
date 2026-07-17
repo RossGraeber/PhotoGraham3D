@@ -10,12 +10,25 @@ Algorithm and library citations: [wiki/Algorithms-and-Citations.md](wiki/Algorit
 
 MVP in progress. See [CHANGELOG.md](CHANGELOG.md) for revision history.
 
-## Planned CLI
+## Install
 
 ```
-photograham ingest <capture.zip> -o <workdir>   # extract + decode + cull keyframes
-photograham compare <before> <after> -o cmp.mp4 # side-by-side untextured turntable video
+python -m venv .venv
+.venv\Scripts\pip install -e ".[dev]"
 ```
+
+Requires Python ≥3.11 and a system `ffmpeg` on PATH (video assembly).
+
+## Usage
+
+```
+photograham --version
+photograham ingest <capture.zip> -o <workdir> [--top N]   # extract + decode + cull keyframes
+photograham compare <before> <after> -o cmp.mp4           # side-by-side untextured turntable video
+```
+
+Comparison videos render geometry only (no textures) so surface differences are
+visible. Run tests with `pytest`, lint with `ruff check .`.
 
 Later stages (poses, reconstruct, refine, texture) follow the design in the
 research document.
